@@ -1,38 +1,41 @@
-name: Build Windows
-
+name: Build and publish Windows release
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    tags: ["v*"]
-
+  workflow_dispatch:
 permissions:
-  contents: read
-
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
-
-      - name: Build release
+      - name: Build Windows x64
         run: cargo build --release --target x86_64-pc-windows-msvc
-
-      - name: Stage executable
+      - name: Stage portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/x86_64-pc-windows-msvc/release/aghabanafshi-browser.exe dist/AghaBanafshiBrowser.exe
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+          $root = "dist/AghaBanafshiBrowser"
+          New-Item -ItemType Directory -Force -Path "$root/UserData/Settings", "$root/UserData/Themes", "$root/UserData/History", "$root/UserData/Bookmarks", "$root/UserData/Sessions", "$root/UserData/Downloads" | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/aghabanafshi-browser.exe" "$root/AghaBanafshiBrowser.exe"
+          Copy-Item "README.md" "$root/README.md"
+          Compress-Archive -Path "$root/*" -DestinationPath "dist/AghaBanafshiBrowser-Windows-x64.zip" -Force
+      - uses: actions/upload-artifact@v4
         with:
           name: AghaBanafshiBrowser-Windows-x64
-          path: dist/AghaBanafshiBrowser.exe
+          path: dist/AghaBanafshiBrowser-Windows-x64.zip
           if-no-files-found: error
+      - name: Publish v1.0.0 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release view v1.0.0 --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v1.0.0 "dist/AghaBanafshiBrowser-Windows-x64.zip" --clobber
+          } else {
+            gh release create v1.0.0 "dist/AghaBanafshiBrowser-Windows-x64.zip" --target "$env:GITHUB_SHA" --title "AghaBanafshi Browser v1.0.0" --notes "First portable Windows x64 release. Profile data is stored beside the executable in UserData."
+          }
