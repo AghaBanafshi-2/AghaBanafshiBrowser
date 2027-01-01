@@ -1,11 +1,23 @@
 {
   "schema_version": 1,
   "brand": "AghaBanafshi Browser",
+  "storage": {
+    "mode": "portable",
+    "root": "UserData",
+    "webview_profile": "UserData/WebView2",
+    "settings": "UserData/Settings",
+    "themes": "UserData/Themes",
+    "history": "UserData/History",
+    "bookmarks": "UserData/Bookmarks",
+    "sessions": "UserData/Sessions",
+    "downloads": "UserData/Downloads",
+    "allow_appdata_fallback": false
+  },
   "theme": {
     "mode": "dark",
     "preset": "midnight",
     "accent": "#8B5CF6",
-    "custom_themes_directory": "Themes"
+    "custom_themes_directory": "UserData/Themes"
   },
   "startup": {
     "restore_session": false,
@@ -19,7 +31,7 @@
     "clear_data_on_exit": false
   },
   "downloads": {
-    "directory": "Downloads"
+    "directory": "UserData/Downloads"
   },
   "performance": {
     "lazy_create_tabs": true,
