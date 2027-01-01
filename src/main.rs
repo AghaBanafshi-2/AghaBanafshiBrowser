@@ -48,7 +48,8 @@ fn safe_download_path(downloads: &PathBuf, suggested: &str) -> PathBuf {
     let cleaned: String = suggested.chars()
         .map(|c| if c.is_control() || r#"<>:"/\\|?*"#.contains(c) { '_' } else { c })
         .collect();
-    let name = PathBuf::from(cleaned).file_name().and_then(|n| n.to_str())
+    let cleaned_path = PathBuf::from(cleaned);
+    let name = cleaned_path.file_name().and_then(|n| n.to_str())
         .filter(|n| !n.is_empty()).unwrap_or("download.bin");
     let original = PathBuf::from(name);
     let stem = original.file_stem().and_then(|s| s.to_str()).unwrap_or("download");
@@ -74,7 +75,7 @@ fn create_tab(
     proxy: tao::event_loop::EventLoopProxy<UserEvent>,
 ) -> Result<WebView, wry::Error> {
     let started_proxy = proxy.clone();
-    WebViewBuilder::with_web_context(context)
+    WebViewBuilder::new_with_web_context(context)
         .with_download_started_handler(move |url, path| {
             let suggested = path.file_name().and_then(|n| n.to_str()).unwrap_or("download.bin");
             let destination = safe_download_path(&downloads, suggested);
@@ -116,7 +117,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut context = WebContext::new(Some(paths.profile));
     let ipc_proxy = proxy.clone();
-    let chrome = WebViewBuilder::with_web_context(&mut context)
+    let chrome = WebViewBuilder::new_with_web_context(&mut context)
         .with_html(include_str!("../ui/index.html"))
         .with_bounds(bounds(1360.0, CHROME_HEIGHT, 0.0))
         .with_ipc_handler(move |request| {
