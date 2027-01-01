@@ -9,7 +9,7 @@ use tao::{
 };
 use wry::{Rect, WebContext, WebView, WebViewBuilder};
 
-const CHROME_HEIGHT: f64 = 112.0;
+const CHROME_HEIGHT: f64 = 190.0;
 const HOME_HTML: &str = r#"<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خانه</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#292044,transparent 58%),#0d1018;color:#f5f4fb;font:15px Segoe UI,Tahoma,sans-serif;display:grid;place-items:center}.wrap{text-align:center;width:min(760px,90vw);padding:50px 20px}.logo{font-size:clamp(28px,5vw,46px);font-weight:850;letter-spacing:-1.5px}.logo b{color:#a88bff}.sub{color:#9699ad;margin:12px 0 34px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:13px;margin-top:28px}.tile{display:block;text-decoration:none;color:#eee;background:#191d2b;border:1px solid #30364a;border-radius:16px;padding:22px 10px;transition:.18s}.tile:hover{transform:translateY(-3px);border-color:#9b7bff;background:#22243a}.tile strong{display:block;font-size:23px;color:#b29cff;margin-bottom:8px}.tile small{color:#a5a7b8}
 </style><body><main class="wrap"><div class="logo">AGHA<b>BANAFSHI</b></div><div class="sub">یک فضای ساده و سریع برای وب‌گردی</div><div class="grid"><a class="tile" href="https://www.google.com"><strong>G</strong><small>Google</small></a><a class="tile" href="https://www.youtube.com"><strong>▶</strong><small>YouTube</small></a><a class="tile" href="https://github.com"><strong>⌘</strong><small>GitHub</small></a><a class="tile" href="https://wikipedia.org"><strong>W</strong><small>Wikipedia</small></a></div></main></body></html>"#;
