@@ -100,9 +100,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             if let Some(tab) = tabs.get(active) { let _ = tab.load_url(url); let _ = tab.focus(); }
                         }
                     }
-                    "back" => if let Some(tab) = tabs.get(active) { let _ = tab.go_back(); },
-                    "forward" => if let Some(tab) = tabs.get(active) { let _ = tab.go_forward(); },
-                    "reload" => if let Some(tab) = tabs.get(active) { let _ = tab.reload(); },
+                    "back" => if let Some(tab) = tabs.get(active) { let _ = tab.evaluate_script("history.back()"); },
+                    "forward" => if let Some(tab) = tabs.get(active) { let _ = tab.evaluate_script("history.forward()"); },
+                    "reload" => if let Some(tab) = tabs.get(active) { let _ = tab.evaluate_script("location.reload()"); },
                     "home" => if let Some(tab) = tabs.get(active) { let _ = tab.load_html(HOME_HTML); },
                     "select" => {
                         if let Some(index) = message.get("index").and_then(|v| v.as_u64()) {
