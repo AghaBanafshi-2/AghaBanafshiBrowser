@@ -18,7 +18,7 @@ fn main()->Result<(),Box<dyn Error>>{
     let event_loop=EventLoop::new();
     let window=WindowBuilder::new().with_title("AghaBanafshi Browser").with_inner_size(tao::dpi::LogicalSize::new(1360.0,860.0)).with_min_inner_size(tao::dpi::LogicalSize::new(900.0,620.0)).build(&event_loop)?;
     let mut web_context=WebContext::new(Some(paths.webview_data.clone()));
-    let _webview=WebViewBuilder::with_web_context(&mut web_context).with_html(include_str!("../ui/index.html"))?.with_devtools(cfg!(debug_assertions)).build(&window)?;
+    let _webview=WebViewBuilder::with_web_context(&mut web_context).with_html(include_str!("../ui/index.html")).with_devtools(cfg!(debug_assertions)).build(&window)?;
     let _portable_root=paths.root;
     event_loop.run(move|event,_,control_flow|{*control_flow=ControlFlow::Wait;if let Event::WindowEvent{event:WindowEvent::CloseRequested,..}=event{*control_flow=ControlFlow::Exit;}});
 }
