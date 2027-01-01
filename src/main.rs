@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{env, fs, path::PathBuf};
+use std::{env, fs, path::PathBuf, process::Command};
 use tao::{
     dpi::{LogicalPosition, LogicalSize},
     event::{Event, WindowEvent},
@@ -17,7 +17,7 @@ const HOME_HTML: &str = r#"<!doctype html><html lang="fa" dir="rtl"><meta charse
 #[derive(Debug)]
 enum UserEvent { Command(String) }
 
-struct PortablePaths { runtime: PathBuf, profile: PathBuf }
+struct PortablePaths { runtime: PathBuf, profile: PathBuf, downloads: PathBuf }
 impl PortablePaths {
     fn beside_executable() -> Result<Self, Box<dyn std::error::Error>> {
         let root = env::current_exe()?.parent().ok_or("Executable directory not found")?.to_path_buf();
@@ -28,7 +28,7 @@ impl PortablePaths {
             user_data.join("History"), user_data.join("Bookmarks"),
             user_data.join("Sessions"), user_data.join("Downloads"),
         ] { fs::create_dir_all(dir)?; }
-        Ok(Self { runtime: root.join("runtime"), profile })
+        Ok(Self { runtime: root.join("runtime"), profile, downloads: user_data.join("Downloads") })
     }
 }
 
@@ -44,8 +44,56 @@ fn content_bounds(window: &Window) -> Rect {
     bounds(size.width, size.height - CHROME_HEIGHT, CHROME_HEIGHT)
 }
 
-fn create_tab(window: &Window, context: &mut WebContext, rect: Rect) -> Result<WebView, wry::Error> {
+fn safe_download_path(downloads: &PathBuf, suggested: &str) -> PathBuf {
+    let cleaned: String = suggested.chars()
+        .map(|c| if c.is_control() || r#"<>:"/\\|?*"#.contains(c) { '_' } else { c })
+        .collect();
+    let name = PathBuf::from(cleaned).file_name().and_then(|n| n.to_str())
+        .filter(|n| !n.is_empty()).unwrap_or("download.bin");
+    let original = PathBuf::from(name);
+    let stem = original.file_stem().and_then(|s| s.to_str()).unwrap_or("download");
+    let ext = original.extension().and_then(|s| s.to_str());
+    let mut candidate = downloads.join(name);
+    let mut index = 1u32;
+    while candidate.exists() {
+        let next = match ext {
+            Some(ext) => format!("{stem} ({index}).{ext}"),
+            None => format!("{stem} ({index})"),
+        };
+        candidate = downloads.join(next);
+        index += 1;
+    }
+    candidate
+}
+
+fn create_tab(
+    window: &Window,
+    context: &mut WebContext,
+    rect: Rect,
+    downloads: PathBuf,
+    proxy: tao::event_loop::EventLoopProxy<UserEvent>,
+) -> Result<WebView, wry::Error> {
+    let started_proxy = proxy.clone();
     WebViewBuilder::with_web_context(context)
+        .with_download_started_handler(move |url, path| {
+            let suggested = path.file_name().and_then(|n| n.to_str()).unwrap_or("download.bin");
+            let destination = safe_download_path(&downloads, suggested);
+            *path = destination.clone();
+            let event = serde_json::json!({
+                "event": "started", "url": url,
+                "path": destination.to_string_lossy().to_string()
+            });
+            let _ = started_proxy.send_event(UserEvent::Command(format!("__download__{}", event)));
+            true
+        })
+        .with_download_completed_handler(move |url, path, success| {
+            let event = serde_json::json!({
+                "event": "completed", "url": url,
+                "path": path.map(|p| p.to_string_lossy().to_string()),
+                "success": success
+            });
+            let _ = proxy.send_event(UserEvent::Command(format!("__download__{}", event)));
+        })
         .with_html(HOME_HTML)
         .with_bounds(rect)
         .build_as_child(window)
@@ -76,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build_as_child(&window)?;
 
-    let mut tabs = vec![create_tab(&window, &mut context, content_bounds(&window))?];
+    let mut tabs = vec![create_tab(&window, &mut context, content_bounds(&window), paths.downloads.clone(), proxy.clone())?];
     let mut active: usize = 0;
     tabs[0].set_visible(true)?;
 
@@ -84,11 +132,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         *control_flow = ControlFlow::Wait;
         match event {
             Event::UserEvent(UserEvent::Command(raw)) => {
+                if let Some(payload) = raw.strip_prefix("__download__") {
+                    let script = format!("window.onNativeDownloadEvent && window.onNativeDownloadEvent({payload})");
+                    let _ = chrome.evaluate_script(&script);
+                    return;
+                }
                 let Ok(message) = serde_json::from_str::<serde_json::Value>(&raw) else { return; };
                 let kind = message.get("type").and_then(|v| v.as_str()).unwrap_or("");
                 match kind {
+                    "open_downloads" => { let _ = Command::new("explorer.exe").arg(&paths.downloads).spawn(); }
                     "new" => {
-                        if let Ok(view) = create_tab(&window, &mut context, content_bounds(&window)) {
+                        if let Ok(view) = create_tab(&window, &mut context, content_bounds(&window), paths.downloads.clone(), proxy.clone()) {
                             for (i, tab) in tabs.iter().enumerate() { let _ = tab.set_visible(false); if i == active { let _ = tab.set_visible(false); } }
                             tabs.push(view);
                             active = tabs.len() - 1;
