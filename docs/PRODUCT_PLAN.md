@@ -84,3 +84,18 @@ The app should use a portable user-data directory beside the executable. If the 
 ## Definition of done
 
 A feature is not complete until it works in a Windows build, persists correctly after restart where applicable, has keyboard/accessibility behavior, and does not introduce unnecessary idle CPU work.
+
+
+## Strict portable-storage rule
+
+**All AghaBanafshi Browser-owned data must stay beside the executable.** For example, when the user runs `D:\\Browser\\AghaBanafshiBrowser.exe`, all writable browser data belongs under `D:\\Browser\\UserData\\`. Do not use Windows AppData, Documents, roaming profiles, or the current working directory for browser-owned data.
+
+- WebView2 profile directory: `UserData/WebView2/` — cookies, cache, local storage, IndexedDB, and website profile data.
+- `UserData/Settings/` — preferences and configuration.
+- `UserData/Themes/` — custom themes.
+- `UserData/History/` — browsing history.
+- `UserData/Bookmarks/` — bookmarks and folders.
+- `UserData/Sessions/` — session and tab restore data.
+- `UserData/Downloads/` — default downloads directory.
+
+Resolve the root from the running executable's parent directory, never from the process working directory. Create required directories on startup. If the portable directory is not writable, show a clear error and stop rather than silently writing profile data to AppData. Private windows must use a separate temporary, non-persistent context and must not write into the normal profile. Cookie and site-data persistence must be verified by closing and reopening the app on Windows.
