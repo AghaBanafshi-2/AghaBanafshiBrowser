@@ -1,21 +1,38 @@
 # AghaBanafshi Browser
 
-A Windows-first browser project written in Rust.
+**A lightweight, customizable, Windows-first portable browser built with Rust.**
 
-## Current milestone
+The product identity is **AghaBanafshi Browser** (short brand: **AB Browser**).
 
-The first milestone establishes the native Windows window and web-rendering layer using Tao + Wry (WebView2). It currently opens Google as a minimal browser-engine smoke test; tabs, navigation controls, bookmarks, downloads, and settings are planned for later milestones.
+## Product direction
 
-## Portable folder layout
+The goal is a premium-feeling browser with multiple tabs, custom themes, a capable New Tab page, bookmarks, history, downloads, privacy controls, and session restore — while keeping idle background work as close to zero as practical.
+
+## Technology
+
+- Rust native shell: Tao + Wry
+- Windows web engine: Microsoft Edge WebView2
+- Release target: Windows x64, portable folder/ZIP
+- No bundled Chromium copy in the initial architecture
+
+## Portable layout (target)
 
 ```text
 AghaBanafshiBrowser/
 ├── AghaBanafshiBrowser.exe
-└── runtime/
-    └── ... WebView2 Fixed Version Runtime files ...
+├── runtime/                 # WebView2 Fixed Version Runtime
+└── UserData/                # settings, themes, history, bookmarks, downloads
 ```
 
-The app checks for a sibling `runtime` folder and configures WebView2 to use it. If that folder is absent, WebView2 falls back to the runtime installed on Windows. Therefore, the current CI artifact is an executable build, not yet a self-contained portable package. The fixed-version runtime must be obtained from Microsoft's official WebView2 distribution and packaged in a later release step.
+The current prototype checks for a sibling `runtime` folder. If it is absent, WebView2 falls back to the runtime installed on Windows. The current CI artifact is therefore an executable build, not yet a self-contained portable package. A later release milestone must bundle and validate the official WebView2 Fixed Version Runtime.
+
+## Performance approach
+
+- Lazy-create tabs; do not pre-open hidden pages.
+- Throttle or suspend background tabs where supported.
+- Avoid busy polling, autoplay, animated backgrounds, and remote UI assets.
+- Keep the native shell small and use WebView2 already designed for Windows.
+- Measure real idle CPU, memory per tab, startup, and tab-switch latency. Actual resource use depends heavily on the websites opened; no fixed RAM/CPU guarantee is claimed.
 
 ## Build
 
@@ -24,21 +41,25 @@ Requirements:
 - Rust stable with the MSVC toolchain
 - Microsoft Edge WebView2 Runtime (unless a fixed-version runtime is bundled)
 
-Run:
-
 ```powershell
 cargo build --release
 ```
 
 The executable is created at `target/release/aghabanafshi-browser.exe`.
 
-## Roadmap
+## Product plan
 
-- [ ] Custom browser toolbar and address bar
-- [ ] Back, forward, reload, and home
-- [ ] Tabs
-- [ ] Bookmarks and history
-- [ ] Download manager
-- [ ] Settings and search-engine selection
-- [ ] Bundle WebView2 Fixed Version Runtime for a self-contained portable release
-- [ ] Windows release packaging
+See [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md) for the UI direction, planned features, portable data layout, and performance principles. Default settings are in [config/default.json](config/default.json).
+
+## Milestones
+
+- [x] Rust + Tao/Wry foundation
+- [x] Windows x64 CI build workflow
+- [x] Product plan and default configuration
+- [ ] Branded browser toolbar and address/search bar
+- [ ] Multiple tabs and New Tab page
+- [ ] Navigation controls and keyboard shortcuts
+- [ ] Themes and custom theme editor
+- [ ] Bookmarks, history, downloads, and session restore
+- [ ] Privacy controls and private windows
+- [ ] WebView2 Fixed Version Runtime packaging and clean-machine testing
