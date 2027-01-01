@@ -1,12 +1,13 @@
 [package]
 name = "aghabanafshi-browser"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "AghaBanafshi Browser - portable Windows browser"
 
 [dependencies]
 tao = "0.30"
 wry = "0.47"
+serde_json = "1"
 
 [profile.release]
 opt-level = 2
